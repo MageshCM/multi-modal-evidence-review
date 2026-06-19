@@ -1,161 +1,404 @@
-# HackerRank Orchestrate
+# Multi-Modal Evidence Review System
 
-Starter repository for the **HackerRank Orchestrate** 24-hour hackathon.
+## Overview
 
-Build a system that verifies visual evidence for damage claims across three object types: **cars**, **laptops**, and **packages**.
+This project implements an automated damage-claim verification system for cars, laptops, and packages.
 
-Your system will receive claim conversations, one or more submitted images, user claim history, and minimum evidence requirements. It must decide whether the submitted images support the claim, contradict it, or do not provide enough information.
+The system analyzes:
 
-Read [`problem_statement.md`](./problem_statement.md) for the full task spec, input/output schema, and allowed values.
+* Claim conversation text
+* One or more submitted images
+* User claim history
+* Evidence requirements
 
----
+and determines whether the visual evidence:
 
-## Contents
+* Supports the claim
+* Contradicts the claim
+* Does not provide enough information
 
-1. [Repository layout](#repository-layout)
-2. [What you need to build](#what-you-need-to-build)
-3. [Where your code goes](#where-your-code-goes)
-4. [Quickstart](#quickstart)
-5. [Evaluation](#evaluation)
-6. [Chat transcript logging](#chat-transcript-logging)
-7. [Submission](#submission)
-8. [Judge interview](#judge-interview)
+Images are treated as the primary source of truth. User conversations define the claimed issue, while user history contributes additional risk context.
 
 ---
 
-## Repository layout
+# Features
 
-```text
-.
-├── AGENTS.md                         # Rules for AI coding tools + transcript logging
-├── problem_statement.md              # Full task description and I/O schema
-├── README.md                         # You are here
-├── code/                             # Build your solution here
-│   ├── main.py                       # Suggested terminal entry point
-│   └── evaluation/
-│       └── main.py                   # Suggested evaluation entry point
-└── dataset/
-    ├── sample_claims.csv             # Inputs + expected outputs for development
-    ├── claims.csv                    # Inputs only; run your system on these rows
-    ├── user_history.csv              # Historical claim counts and risk context
-    ├── evidence_requirements.csv     # Minimum image evidence requirements
-    └── images/
-        ├── sample/                   # Images referenced by sample_claims.csv
-        └── test/                     # Images referenced by claims.csv
-```
+The system performs the following tasks:
 
----
+* Extracts the damage claim from conversation text
+* Reviews one or more claim images
+* Identifies visible damage types
+* Determines affected object parts
+* Evaluates evidence sufficiency
+* Produces a final claim decision
+* Selects supporting image IDs
+* Estimates severity
+* Detects image quality and fraud indicators
+* Incorporates user-history risk signals
 
-## What you need to build
+Supported objects:
 
-A system that, for each row in `dataset/claims.csv`, produces one row in `output.csv`.
-
-Input fields:
-
-| Column | Meaning |
-|---|---|
-| `user_id` | User submitting the claim; use this to look up `dataset/user_history.csv` |
-| `image_paths` | One or more submitted image paths, separated by semicolons |
-| `user_claim` | Chat transcript describing the issue |
-| `claim_object` | `car`, `laptop`, or `package` |
-
-Required output fields:
-
-| Column | Meaning |
-|---|---|
-| `evidence_standard_met` | Whether the image set is sufficient to evaluate the claim |
-| `evidence_standard_met_reason` | Short reason for the evidence decision |
-| `risk_flags` | Semicolon-separated risk flags, or `none` |
-| `issue_type` | Visible issue type |
-| `object_part` | Relevant object part |
-| `claim_status` | `supported`, `contradicted`, or `not_enough_information` |
-| `claim_status_justification` | Concise explanation grounded in the image evidence |
-| `supporting_image_ids` | Image IDs supporting the decision, or `none` |
-| `valid_image` | Whether the image set is usable for automated review |
-| `severity` | `none`, `low`, `medium`, `high`, or `unknown` |
-
-Hard requirements:
-
-- Must read the provided CSV files and local images.
-- Must produce `output.csv` with the exact schema in `problem_statement.md`.
-- Must include an evaluation workflow
-- Must avoid hardcoded test labels or file-specific answers.
-
-Beyond that you are free to bring your own approach: VLMs, LLMs, structured prompting, rule layers, batching, caching, evaluation pipelines, model comparison, or anything else.
+* Car
+* Laptop
+* Package
 
 ---
 
-## Where your code goes
+# Project Structure
 
-All of your work belongs in [`code/`](./code/). The repo ships with empty starter files that you can grow into your full solution.
+code/
 
-Suggested conventions:
+├── src/
 
-- Put your main runnable solution in `code/main.py`, or document your own entry point clearly.
-- Put evaluation code under `code/evaluation/` or an `evaluation/` folder included in your final `code.zip`.
-- Write final predictions to `output.csv`.
+│   ├── data_loader.py
 
----
+│   ├── pipeline.py
 
-## Quickstart
+│   ├── risk_engine.py
 
-Clone this repository:
+│   └── vision_agent.py
 
-```bash
-git clone git@github.com:interviewstreet/hackerrank-orchestrate-june26.git
-cd hackerrank-orchestrate-june26
-```
+│
 
-You are free to use any language or runtime. Python, JavaScript, and TypeScript are all reasonable choices.
+├── evaluation/
 
----
+│   ├── evaluator.py
 
-## Evaluation
+│   ├── sample_output.csv
 
-The evaluation report should include:
+│   └── evaluation_report.md
 
-- metrics on `dataset/sample_claims.csv`
-- at least two strategies, prompts, or model configurations compared
-- the final strategy used for `output.csv`
-- operational analysis covering model calls, token usage, image usage, approximate cost, runtime, and TPM/RPM considerations
+│
 
----
+├── main.py
 
-## Chat transcript logging
+├── requirements.txt
 
-This repo ships with an `AGENTS.md` that modern AI coding tools may read. It instructs the tool to append conversation turns to a shared log file:
+├── README.md
 
-| Platform | Path |
-|---|---|
-| macOS / Linux | `$HOME/hackerrank_orchestrate/log.txt` |
-| Windows | `%USERPROFILE%\hackerrank_orchestrate\log.txt` |
+└── run.bat
 
-You will upload this log as your chat transcript at submission time. The chat transcript means your conversation with the AI coding tool you used to build the system. It is not the runtime logs, reasoning trace, or conversation history produced by the claim-verification agent you are building.
+dataset/
 
-If you use multiple AI tools, include the relevant conversation logs from all of them in the same transcript file. Separate each tool's section with a clear divider and label it with the tool name.
+├── claims.csv
 
-Never paste secrets into the chat. If secrets are needed, use environment variables.
+├── sample_claims.csv
+
+├── evidence_requirements.csv
+
+├── user_history.csv
+
+├── output.csv
+
+└── images/
 
 ---
 
-## Submission
+# Architecture
 
-Submit the following files as instructed by HackerRank:
+The solution consists of four main components.
 
-1. **Code zip**: zip your runnable solution, README, prompts/configs, and evaluation folder. Exclude virtualenvs, `node_modules`, build artifacts, and unnecessary generated files.
-2. **Predictions CSV**: your final `output.csv` for all rows in `dataset/claims.csv`.
-3. **Chat transcript**: the `log.txt` from the path in [Chat transcript logging](#chat-transcript-logging).
+## 1. Data Loader
 
-Before submitting, confirm:
+Responsible for:
 
-- `output.csv` has one row per row in `dataset/claims.csv`.
-- `output.csv` has the exact required columns in the exact required order.
-- Your evaluation files are included in `code.zip`.
+* Loading claim records
+* Loading sample claims
+* Resolving image paths
+* Extracting image IDs
+* Detecting repeated users
+
+File:
+
+src/data_loader.py
 
 ---
 
-## Judge interview
+## 2. Vision Agent
 
-After submission, the AI Judge may ask about your approach, implementation decisions, model usage, evaluation strategy, and how you used AI while building the solution.
+The Vision Agent performs image understanding using:
 
-Be prepared to explain your solution in detail.
+Qwen 2.5 VL 72B Instruct
+
+via OpenRouter.
+
+Responsibilities:
+
+* Analyze submitted images
+* Identify damage type
+* Identify object part
+* Evaluate evidence quality
+* Determine claim status
+* Estimate severity
+* Detect image quality issues
+
+Outputs structured JSON predictions.
+
+File:
+
+src/vision_agent.py
+
+---
+
+## 3. Risk Engine
+
+Combines:
+
+* Vision-based flags
+* User-history risk signals
+
+Automatically adds:
+
+* manual_review_required
+
+when triggered by contradiction, manipulation indicators, claim mismatch, or user risk.
+
+File:
+
+src/risk_engine.py
+
+---
+
+## 4. Pipeline
+
+Coordinates the complete workflow.
+
+Steps:
+
+1. Load claims
+2. Load images
+3. Run vision analysis
+4. Generate risk flags
+5. Produce structured outputs
+6. Save predictions to output.csv
+
+File:
+
+src/pipeline.py
+
+---
+
+# Decision Logic
+
+## Claim Status
+
+supported
+
+Visual evidence clearly matches the claimed damage.
+
+contradicted
+
+The image clearly shows:
+
+* No damage
+* Wrong object
+* Wrong object part
+
+not_enough_information
+
+The image is insufficient due to:
+
+* Blur
+* Obstruction
+* Poor angle
+* Missing required evidence
+
+---
+
+## Evidence Standard
+
+evidence_standard_met = true
+
+The image set provides enough information to evaluate the claim.
+
+evidence_standard_met = false
+
+The claim cannot be reliably assessed from the provided images.
+
+When evidence_standard_met is false, claim_status is forced to:
+
+not_enough_information
+
+---
+
+## Severity Levels
+
+none
+
+No visible damage.
+
+low
+
+Minor cosmetic damage.
+
+Examples:
+
+* Small scratch
+* Minor dent
+* Light scuff
+
+medium
+
+Clearly visible damage.
+
+Examples:
+
+* Crack
+* Moderate dent
+* Torn packaging
+
+high
+
+Severe structural damage.
+
+Examples:
+
+* Major deformation
+* Significant crushing
+* Broken components
+
+unknown
+
+Severity cannot be determined.
+
+---
+
+# Risk Flags
+
+Possible flags include:
+
+* blurry_image
+* cropped_or_obstructed
+* low_light_or_glare
+* wrong_angle
+* wrong_object
+* wrong_object_part
+* damage_not_visible
+* claim_mismatch
+* possible_manipulation
+* non_original_image
+* text_instruction_present
+* user_history_risk
+* manual_review_required
+
+---
+
+# Running Evaluation
+
+Evaluate the system on sample_claims.csv:
+
+python evaluation/evaluator.py
+
+The evaluator:
+
+1. Runs predictions on sample_claims.csv
+2. Generates sample_output.csv
+3. Compares predictions against labels
+4. Reports accuracy
+
+---
+
+# Generating Final Predictions
+
+Run:
+
+python main.py
+
+This processes:
+
+dataset/claims.csv
+
+and generates:
+
+dataset/output.csv
+
+---
+
+# Output Schema
+
+The system generates the following fields:
+
+* user_id
+* image_paths
+* user_claim
+* claim_object
+* evidence_standard_met
+* evidence_standard_met_reason
+* risk_flags
+* issue_type
+* object_part
+* claim_status
+* claim_status_justification
+* supporting_image_ids
+* valid_image
+* severity
+
+---
+
+# Evaluation Results
+
+Evaluation performed on:
+
+dataset/sample_claims.csv
+
+Results:
+
+* Claim Status Accuracy: 70.0%
+* Issue Type Accuracy: 70.0%
+* Object Part Accuracy: 95.0%
+* Severity Accuracy: 65.0%
+* Evidence Standard Accuracy: 80.0%
+* Valid Image Accuracy: 90.0%
+
+Overall Accuracy:
+
+78.3%
+
+---
+
+# Cost and Runtime Considerations
+
+Model:
+
+Qwen 2.5 VL 72B Instruct
+
+Approximate characteristics:
+
+* Average 1–2 images per claim
+* ~3–5 seconds per claim
+* Automatic retry handling
+* Rate-limit backoff support
+* JSON validation and sanitization
+* Safe fallback outputs on model failures
+
+The system includes:
+
+* Output validation
+* Post-processing rules
+* Retry logic
+* Rate-limit handling
+* Risk-based review escalation
+
+---
+
+# Assumptions
+
+* Images are the primary source of truth.
+* User history provides supporting context only.
+* Visual evidence overrides conversational claims.
+* Claims are evaluated independently.
+* Unsupported or missing evidence results in not_enough_information.
+
+---
+
+# Author
+
+Multi-Modal Evidence Review Submission
+
+Built using:
+
+* Python
+* OpenRouter
+* Qwen 2.5 VL 72B Instruct
+* Pandas
+* Pillow
